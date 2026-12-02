@@ -9,17 +9,15 @@ Drop a photo for any programme here and it appears automatically — no code cha
 
 | Programme | Expected filename |
 | --- | --- |
-| Occupational Certificate: Office Administrator | `office-administration.jpg` |
-| Occupational Certificate: Management Assistant | `management-assistant.jpg` |
-| Occupational Certificate: Supply Chain Practitioner | `supply-chain-practitioner.jpg` |
-| Advanced Occupational Certificate: Human Resource Management Officer | `hr-management-officer.jpg` |
-| Occupational Certificate: Software Developer | `software-development.jpg` |
-| Occupational Certificate: Data Science Practitioner | `data-science-practitioner.jpg` |
-| Occupational Certificate: Community Development Practitioner | `community-development-practitioner.jpg` |
-| Occupational Certificate: Early Childhood Development Practitioner | `early-childhood-development-practitioner.jpg` |
-| Occupational Certificate: Adult Literacy Teacher | `adult-literacy-teacher.jpg` |
-| Occupational Certificate: Social Auxiliary Worker | `social-auxiliary-worker.jpg` |
-| Occupational Certificate: Home Based Personal Care Worker | `home-based-personal-care-worker.jpg` |
-| Occupational Certificate: Home Based Personal Care Assistant | `home-based-personal-care-assistant.jpg` |
-| Occupational Certificate: Bricklayer | `bricklayer.jpg` |
-| National Occupational Certificate: Beauty Therapist | `beauty-therapist.jpg` |
+| Diploma in Financial Accounting | `financial-accounting.jpg` |
+| Certificate in Office Administration | `office-administration.jpg` |
+| Diploma in Marketing & Entrepreneurship | `marketing-entrepreneurship.jpg` |
+| Diploma in Software Development | `software-development.jpg` |
+| Certificate in Network Administration | `network-administration.jpg` |
+| Certificate in IT Support & Technical Helpdesk | `it-support-helpdesk.jpg` |
+| Certificate in Electrical Installation | `electrical-installation.jpg` |
+| Diploma in Mechanical Engineering | `mechanical-engineering.jpg` |
+| Certificate in Civil Engineering Technology | `civil-engineering-technology.jpg` |
+| Certificate in Nursing Auxiliary Studies | `nursing-auxiliary.jpg` |
+| Certificate in Primary Health Care | `primary-health-care.jpg` |
+| Certificate in Community Health Work | `community-health-work.jpg` |
