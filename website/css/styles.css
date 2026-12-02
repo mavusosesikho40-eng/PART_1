@@ -1205,30 +1205,6 @@ input.invalid, select.invalid, textarea.invalid {
   margin-bottom: 10px;
 }
 
-/* Welcome letter (welcome.html) */
-.welcome-layout {
-  max-width: 760px;
-  margin: 0 auto;
-}
-.welcome-signature {
-  margin-top: 28px;
-  padding-top: 20px;
-  border-top: 1px dashed var(--border);
-}
-.welcome-signature strong {
-  display: block;
-  font-family: "Poppins", sans-serif;
-  font-size: 1.05rem;
-  color: var(--black);
-}
-.welcome-signature span {
-  color: var(--orange-dark);
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
 /* Values list */
 .values-grid { margin-top: 10px; }
 
