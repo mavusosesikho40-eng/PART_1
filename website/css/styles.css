@@ -881,6 +881,27 @@ a.program-card {
   font-weight: 600;
 }
 
+.exit-outcomes {
+  margin: 14px 0 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 10px;
+}
+.exit-outcomes li {
+  padding-left: 4px;
+  color: var(--ink);
+}
+.exit-outcomes li::marker {
+  color: var(--orange-dark);
+  font-family: "Poppins", sans-serif;
+  font-weight: 700;
+}
+.saqa-source {
+  margin-top: 18px;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
 .related-programs {
   list-style: none;
   margin: 0;
