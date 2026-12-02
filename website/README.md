@@ -43,6 +43,18 @@ the first time a real submission comes in.
 
 ## Deploying
 
-This is plain HTML/CSS/JS, so it can be hosted anywhere static: GitHub Pages, Netlify,
-Vercel, or any web host. For GitHub Pages: push to a repo, then enable Pages on the
-`main` branch in the repo's Settings.
+The site deploys to GitHub Pages from `.github/workflows/pages.yml` on every push to
+`master` that touches `website/`.
+
+### College domain (randtrainingcollege.co.za)
+
+- `CNAME` names the domain. Because the site is deployed by a workflow, GitHub also
+  needs the domain entered under the repo's **Settings > Pages > Custom domain**;
+  the file alone is not enough.
+- DNS for the domain points at GitHub Pages: four `A` records on the bare domain
+  (185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153) and a `CNAME`
+  for `www` to `mavusosesikho40-eng.github.io`. Leave the `MX` (email) records alone.
+- `sitemap.xml` and `robots.txt` use the college domain.
+- The folders named after old page addresses (`about/`, `apply-online/`,
+  `fees-structure-jhb-campus/` and so on) are redirect pages. They send visitors
+  who follow a link to the previous WordPress site to the matching page here.
