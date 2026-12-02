@@ -1012,6 +1012,60 @@ input.invalid, select.invalid, textarea.invalid {
   margin-top: 6px;
 }
 
+/* Fee schedule tables */
+.fees-table-wrap {
+  overflow-x: auto;
+  margin: 0 0 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.fees-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  min-width: 640px;
+}
+.fees-table caption {
+  text-align: left;
+  font-family: "Poppins", sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--black);
+  padding: 14px 18px;
+  background: var(--paper-alt);
+  border-bottom: 1px solid var(--border);
+}
+.fees-table th,
+.fees-table td {
+  padding: 12px 18px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.fees-table thead th {
+  font-family: "Poppins", sans-serif;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--ink-soft);
+  background: #fff;
+}
+.fees-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.fees-table tbody td:first-child {
+  font-weight: 600;
+  color: var(--black);
+  white-space: normal;
+}
+.fees-table td.total {
+  color: var(--orange-dark);
+  font-weight: 700;
+}
+.fees-table-note {
+  padding: 0 18px 14px;
+}
+
 .form-status {
   border-radius: var(--radius);
   padding: 14px 16px;
