@@ -600,6 +600,7 @@ section { padding: 72px 0; }
   display: grid;
   gap: 26px;
 }
+.grid > * { min-width: 0; }
 .grid-3 { grid-template-columns: repeat(3, 1fr); }
 .grid-4 { grid-template-columns: repeat(4, 1fr); }
 .grid-2 { grid-template-columns: repeat(2, 1fr); }
