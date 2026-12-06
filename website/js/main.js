@@ -183,3 +183,49 @@ document.addEventListener("DOMContentLoaded", function () {
   var yearEl = document.getElementById("current-year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 });
+
+// Gallery lightbox: opens the full-size photo in a <dialog>, with
+// previous/next buttons, arrow keys and Esc. Focus returns to the
+// thumbnail that opened it.
+(function () {
+  var items = Array.prototype.slice.call(document.querySelectorAll(".gallery-item"));
+  var box = document.querySelector(".lightbox");
+  if (!items.length || !box || typeof box.showModal !== "function") return;
+
+  var img = box.querySelector("img");
+  var count = box.querySelector(".lightbox-count");
+  var current = 0;
+  var opener = null;
+
+  function show(i) {
+    current = (i + items.length) % items.length;
+    var thumb = items[current].querySelector("img");
+    img.src = items[current].getAttribute("data-full");
+    img.alt = thumb.alt;
+    count.textContent = "Photo " + (current + 1) + " of " + items.length;
+  }
+
+  items.forEach(function (item, i) {
+    item.addEventListener("click", function () {
+      opener = item;
+      show(i);
+      box.showModal();
+    });
+  });
+
+  box.querySelector(".lightbox-prev").addEventListener("click", function () { show(current - 1); });
+  box.querySelector(".lightbox-next").addEventListener("click", function () { show(current + 1); });
+  box.querySelector(".lightbox-close").addEventListener("click", function () { box.close(); });
+
+  box.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") { e.preventDefault(); show(current - 1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); show(current + 1); }
+  });
+  box.addEventListener("click", function (e) {
+    if (e.target === box) box.close();
+  });
+  box.addEventListener("close", function () {
+    img.removeAttribute("src");
+    if (opener) opener.focus();
+  });
+})();

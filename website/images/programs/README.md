@@ -23,3 +23,4 @@ Drop a photo for any programme here and it appears automatically — no code cha
 | Occupational Certificate: Home Based Personal Care Assistant | `home-based-personal-care-assistant.jpg` |
 | Occupational Certificate: Bricklayer | `bricklayer.jpg` |
 | National Occupational Certificate: Beauty Therapist | `beauty-therapist.jpg` |
+| Police & Traffic Law | `police-and-traffic-law.jpg` |
