@@ -110,7 +110,12 @@
         var value = props[key];
         if (value === null || value === undefined || value === false) return;
         if (key === 'class') node.className = value;
-        else if (key === 'style') Object.assign(node.style, value);
+        else if (key === 'style') {
+          Object.keys(value).forEach(function (k) {
+            if (k.indexOf('--') === 0) node.style.setProperty(k, value[k]);
+            else node.style[k] = value[k];
+          });
+        }
         else if (key === 'checked') node.checked = !!value;
         else if (key === 'value') node.value = value;
         else node.setAttribute(key, value === true ? '' : String(value));
@@ -302,10 +307,20 @@
     var d = parseDate(t.due);
     if (t.status !== 'done') {
       var diff = dayDiff(TODAY, d);
-      if (diff < 0) return h('span', { 'class': 'due due--overdue' }, 'Overdue · ' + dayMonth(d));
+      if (diff < 0) return h('span', { 'class': 'due due--overdue' }, 'Overdue since ' + dayMonth(d));
       if (diff <= 1) return h('span', { 'class': 'due due--soon' }, dueText(t.due));
     }
     return h('span', { 'class': 'due' }, dueText(t.due));
+  }
+
+  function duePhrase(t) {
+    var d = parseDate(t.due);
+    if (t.status !== 'done') {
+      var diff = dayDiff(TODAY, d);
+      if (diff < 0) return h('span', { 'class': 'due due--overdue' }, 'overdue since ' + dayMonth(d));
+      if (diff <= 1) return h('span', { 'class': 'due due--soon' }, 'due ' + dueInline(t.due));
+    }
+    return h('span', { 'class': 'due' }, 'due ' + dueInline(t.due));
   }
 
   function emptyState(title, text, action) {
@@ -360,7 +375,7 @@
       h('span', { 'class': 'item__main' },
         h('span', { 'class': 'visually-hidden' }, shortDate(d) + ': '),
         h('span', { 'class': 'item__title' }, title),
-        meta || when ? h('span', { 'class': 'item__meta' }, [meta, when].filter(Boolean).join(' · ')) : null)
+        meta || when ? h('span', { 'class': 'item__meta' }, [meta, when].filter(Boolean).join(', ')) : null)
     ];
     return h('li', null, href
       ? h('a', { 'class': 'agenda__item', href: href }, inner)
@@ -390,36 +405,45 @@
     return name + ', nothing of yours is due by tomorrow and no decisions are waiting on you.';
   }
 
-  function stat(href, label, value, note, extraClass) {
-    return h('a', { 'class': 'stat' + (extraClass ? ' ' + extraClass : ''), href: href },
-      h('span', { 'class': 'stat__label' }, label),
-      h('span', { 'class': 'stat__value' }, value),
-      h('span', { 'class': 'stat__note' }, note));
-  }
-
-  function stats() {
+  // The overview opens in words: what's on you, then the state of the business.
+  // Each figure links to the page it counts.
+  function briefing() {
     var open = openTasks();
-    var dueThisWeek = open.filter(function (t) { return inThisWeek(t.due); }).length;
-    var discover = projects.filter(function (p) { return p.stage === 'discover'; }).length;
-    var opportunities = openOpportunities();
-    var nextFollowUp = opportunities.map(function (c) { return c.followUp; }).filter(Boolean).sort()[0];
-    var pending = pendingDecisions();
-
-    return h('section', { 'class': 'stats', 'aria-labelledby': 'stats-title' },
-      h('h2', { 'class': 'visually-hidden', id: 'stats-title' }, 'Business health'),
-      stat('#projects', 'Active projects', String(activeProjects().length), discover ? discover + ' more in Discover' : 'None in Discover'),
-      stat('#clients', 'Open opportunities', String(opportunities.length), nextFollowUp ? 'Next follow-up ' + dueInline(nextFollowUp) : 'No follow-ups booked'),
-      stat('#tasks', 'Outstanding tasks', String(open.length), dueThisWeek + ' due this week'),
-      stat('#decisions', 'Pending decisions', String(pending.length), pending.length ? 'Need both founders' : 'Nothing waiting'),
-      stat('#finance', 'Financial snapshot', 'Not linked yet', 'No real figures to show', 'stat--empty'));
+    var week = open.filter(function (t) { return inThisWeek(t.due); }).length;
+    var link = function (href, text) { return h('a', { href: href }, text); };
+    return h('div', { 'class': 'briefing' },
+      h('p', null, overviewLead()),
+      h('p', { 'class': 'briefing__company' }, 'Baseflow has ',
+        link('#projects', plural(activeProjects().length, 'active project', 'active projects')), ', ',
+        link('#clients', plural(openOpportunities().length, 'open opportunity', 'open opportunities')), ', ',
+        link('#tasks', plural(open.length, 'outstanding task', 'outstanding tasks')), ' with ' + week + ' due this week, and ',
+        link('#decisions', plural(pendingDecisions().length, 'pending decision', 'pending decisions')), '. ',
+        link('#finance', 'Finance isn’t linked yet'), '.'));
   }
 
-  function approvalText(d) {
-    var mine = d.approvals.indexOf(me) !== -1;
-    var others = d.approvals.filter(function (id) { return id !== me; }).map(first);
-    if (mine) return 'You approved, waiting on ' + other(me).first;
-    if (others.length) return others.join(' and ') + ' approved, waiting on you';
-    return 'Waiting on both of you';
+  // "Liyema approved, waiting on Sesikho", from either founder's point of view.
+  function approvalWords(approvals) {
+    var yes = founders.filter(function (f) { return approvals.indexOf(f.id) !== -1; });
+    var no = founders.filter(function (f) { return approvals.indexOf(f.id) === -1; });
+    var name = function (f) { return f.id === me ? 'you' : f.first; };
+    if (!yes.length) return 'Waiting on both of you';
+    if (!no.length) return 'Both of you approved';
+    var who = yes.map(name).join(' and ');
+    return who.charAt(0).toUpperCase() + who.slice(1) + ' approved, waiting on ' + no.map(name).join(' and ');
+  }
+
+  // Lower-case the opening word mid-sentence, but never a founder's name.
+  function midSentence(text) {
+    return /^(Waiting|Both|You)\b/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+  }
+
+  // Two seats, one per founder, filled once that founder has approved. The same
+  // pair of dots marks every gate on the project lanes.
+  function seats(approvals) {
+    return h('span', { 'class': 'seats', 'aria-hidden': 'true' }, founders.map(function (f) {
+      var inSeat = approvals.indexOf(f.id) !== -1;
+      return h('span', { 'class': 'seat' + (inSeat ? ' is-in' : '') + (f.id === 'sm' ? ' seat--sm' : '') }, f.initials);
+    }));
   }
 
   function decisionItem(d) {
@@ -428,7 +452,8 @@
       h('div', { 'class': 'decision__text' },
         h('p', { 'class': 'decision__title', id: 'dec-' + d.id }, d.title),
         h('p', null, d.context),
-        h('p', { 'class': 'decision__meta' }, approvalText(d) + ' · due ' + dueInline(d.due))),
+        h('p', { 'class': 'decision__meta' }, seats(d.approvals),
+          h('span', null, approvalWords(d.approvals) + '. Due ' + dueInline(d.due) + '.'))),
       mine ? null : h('button', {
         'class': 'bf-btn bf-btn--secondary bf-btn--compact',
         type: 'button',
@@ -464,26 +489,6 @@
       : emptyState('Nothing on your list', 'Tasks you own will show here.'));
   }
 
-  function flow() {
-    return section({ id: 'pipeline-title', title: 'Pipeline', cls: 'pipeline' },
-      h('div', { 'class': 'flow' }, STAGE_ORDER.map(function (key) {
-        var stage = S.stages[key];
-        var list = projects.filter(function (p) { return p.stage === key; });
-        return h('div', { 'class': 'flow__stage' },
-          h('h3', { 'class': 'flow__name' },
-            h('span', { 'class': 'mark mark--' + key, 'aria-hidden': 'true' }),
-            stage.name,
-            h('span', { 'class': 'count' }, String(list.length), h('span', { 'class': 'visually-hidden' }, list.length === 1 ? ' project' : ' projects'))),
-          list.length
-            ? h('ul', { 'class': 'flow__list' }, list.map(function (p) {
-              return h('li', null,
-                h('a', { 'class': 'flow__project', href: '#project-' + p.id, 'data-find': 'project-' + p.id }, p.name),
-                h('span', { 'class': 'item__meta' }, p.status + (p.illustrative ? ' · Illustrative' : '')));
-            }))
-            : h('p', { 'class': 'item__meta' }, 'Nothing here right now.'));
-      })));
-  }
-
   function comingUp() {
     var list = milestones().slice(0, 5);
     return section({ id: 'deadlines-title', title: 'Coming up' },
@@ -507,7 +512,7 @@
       return h('li', null, h('div', { 'class': 'item' },
         h('span', { 'class': 'item__main' },
           h('span', { 'class': 'item__title' }, d.title),
-          h('span', { 'class': 'item__meta' }, d.by + ' · ' + dayMonth(parseDate(d.decidedOn))))));
+          h('span', { 'class': 'item__meta' }, d.by + ', ' + dayMonth(parseDate(d.decidedOn))))));
     })));
   }
 
@@ -516,10 +521,10 @@
       title: 'Overview',
       sticky: 'new-task',
       nodes: [
-        pageHead({ title: fullDate(TODAY), sub: overviewLead(), lead: true }),
-        stats(),
+        h('header', { 'class': 'pagehead' }, h('h1', { id: 'page-title' }, fullDate(TODAY)), briefing()),
+        section({ id: 'flow-title', title: 'Projects by stage' }, flowmap(projects, 'compact')),
         h('div', { 'class': 'columns' },
-          h('div', { 'class': 'columns__main' }, bothFounders(), myTasks(), flow()),
+          h('div', { 'class': 'columns__main' }, bothFounders(), myTasks()),
           h('div', { 'class': 'columns__side' }, comingUp(), recentDecisions()))
       ]
     };
@@ -527,36 +532,105 @@
 
   /* ------------------------------------------------------------------------
      B · Project pipeline and workspaces
+
+     Each project is a lane through Discover, Design and Develop, in the
+     brand's Sky, Flow and Indigo. The current stage fills as far as its
+     checklist has got. After each stage is a gate with two dots, one per
+     founder, filled once that founder has approved moving on.
      ------------------------------------------------------------------------ */
 
-  function projectCard(p) {
-    var progress = checklistProgress(p);
-    var next = upcoming(p.milestones || [])[0];
-    var openCount = tasks.filter(function (t) { return t.project === p.id && t.status !== 'done'; }).length;
-    return h('a', { 'class': 'pcard', href: '#project-' + p.id, 'data-find': 'project-' + p.id },
-      h('span', { 'class': 'pcard__name' }, p.name),
-      h('span', { 'class': 'pcard__meta' }, clientById[p.client].name + ' · ' + p.status),
-      h('span', { 'class': 'meter' },
-        h('span', { 'class': 'meter__bar', 'aria-hidden': 'true' }, h('span', { style: { width: Math.round(progress.done / progress.total * 100) + '%' } })),
-        h('span', null, progress.done + ' of ' + progress.total + ' checks')),
-      next ? h('span', { 'class': 'pcard__next' }, 'Next: ' + next.title + ', ' + dueInline(next.date)) : null,
-      h('span', { 'class': 'pcard__meta' }, first(p.lead) + ' leads · ' + plural(openCount, 'open task', 'open tasks')),
-      p.illustrative ? h('span', { 'class': 'pcard__flag' }, 'Illustrative example') : null);
+  var justMoved = null;
+
+  function gateFor(p, key) {
+    var here = STAGE_ORDER.indexOf(p.stage);
+    var at = STAGE_ORDER.indexOf(key);
+    if (at < here) return { state: 'passed', approvals: founders.map(function (f) { return f.id; }) };
+    var d = at === here && p.decision ? decisionById[p.decision] : null;
+    if (d && d.status === 'open') return { state: 'waiting', approvals: d.approvals.slice(), decision: d };
+    return { state: 'ahead', approvals: [] };
   }
 
-  function board() {
-    return h('div', { 'class': 'board-wrap' }, h('div', { 'class': 'board' }, STAGE_ORDER.map(function (key) {
-      var stage = S.stages[key];
-      var list = projects.filter(function (p) { return p.stage === key; });
-      return h('section', { 'class': 'lane', 'aria-labelledby': 'lane-' + key },
-        h('div', { 'class': 'lane__head' },
-          h('h2', { 'class': 'lane__name', id: 'lane-' + key }, h('span', { 'class': 'mark mark--' + key, 'aria-hidden': 'true' }), stage.name),
-          h('span', { 'class': 'count' }, String(list.length), h('span', { 'class': 'visually-hidden' }, list.length === 1 ? ' project' : ' projects'))),
-        h('p', { 'class': 'lane__covers' }, stage.covers),
-        list.length
-          ? h('ul', { 'class': 'lane__list' }, list.map(function (p) { return h('li', null, projectCard(p)); }))
-          : h('p', { 'class': 'lane__empty' }, 'Nothing in ' + stage.name + ' right now.'));
-    })));
+  function laneLabel(p) {
+    var stage = S.stages[p.stage];
+    var progress = checklistProgress(p);
+    var text = stage.name + ' stage, ' + progress.done + ' of ' + progress.total + ' checks done.';
+    var gate = gateFor(p, p.stage);
+    if (gate.state === 'waiting') text += ' Gate to ' + stage.gate.split(' → ')[1] + ': ' + midSentence(approvalWords(gate.approvals)) + '.';
+    return text;
+  }
+
+  function laneTrack(p, row) {
+    var here = STAGE_ORDER.indexOf(p.stage);
+    var progress = checklistProgress(p);
+    var share = progress.total ? progress.done / progress.total : 0;
+    var parts = [];
+    STAGE_ORDER.forEach(function (key, i) {
+      var fill = i < here ? 1 : i === here ? share : 0;
+      var timing = { '--row': row, '--seg': i };
+      parts.push(h('span', { 'class': 'fm-seg fm-seg--' + key + (i === here ? ' is-current' : '') },
+        fill ? h('span', { 'class': 'fm-seg__fill', style: Object.assign({ width: (fill * 100).toFixed(1) + '%' }, timing) }) : null,
+        i === here ? h('span', { 'class': 'fm-knob', style: Object.assign({ left: (fill * 100).toFixed(1) + '%' }, timing) }) : null));
+      var gate = gateFor(p, key);
+      parts.push(h('span', { 'class': 'fm-gate fm-gate--' + gate.state }, founders.map(function (f) {
+        return h('span', { 'class': 'fm-seat' + (gate.approvals.indexOf(f.id) !== -1 ? ' is-in' : '') });
+      })));
+    });
+    return h('span', { 'class': 'fm-track', role: 'img', 'aria-label': laneLabel(p) }, parts);
+  }
+
+  // What the lane is waiting for: a gate decision first, else the next milestone.
+  function laneNext(p) {
+    var gate = gateFor(p, p.stage);
+    if (gate.state === 'waiting') {
+      var to = S.stages[p.stage].gate.split(' → ')[1];
+      var mine = gate.approvals.indexOf(me) !== -1;
+      return h('span', { 'class': 'fm-next fm-next--gate' }, 'Gate to ' + to + ' waits on ' + (mine ? other(me).first : 'you'));
+    }
+    var next = upcoming(p.milestones || [])[0];
+    return next
+      ? h('span', { 'class': 'fm-next' }, next.title + ', ' + dueInline(next.date))
+      : h('span', { 'class': 'fm-next muted' }, 'No milestone set');
+  }
+
+  function flowmap(list, mode) {
+    var sorted = list.slice().sort(function (a, b) {
+      var byStage = STAGE_ORDER.indexOf(a.stage) - STAGE_ORDER.indexOf(b.stage);
+      if (byStage) return byStage;
+      var pa = checklistProgress(a);
+      var pb = checklistProgress(b);
+      return pb.done / pb.total - pa.done / pa.total;
+    });
+    var single = mode === 'single';
+
+    var scale = h('div', { 'class': 'fm-scale', 'aria-hidden': 'true' },
+      single ? null : h('span', { 'class': 'fm-scale__who' }),
+      h('span', { 'class': 'fm-stages' }, STAGE_ORDER.map(function (key) {
+        return [
+          h('span', { 'class': 'fm-stage' },
+            h('span', { 'class': 'fm-stage__name' }, h('span', { 'class': 'mark mark--' + key }), S.stages[key].name),
+            mode === 'detail' ? h('span', { 'class': 'fm-stage__covers' }, S.stages[key].covers) : null),
+          h('span')
+        ];
+      })),
+      h('span', { 'class': 'fm-scale__side' }));
+
+    var rows = sorted.map(function (p, i) {
+      var client = clientById[p.client];
+      var openCount = tasks.filter(function (t) { return t.project === p.id && t.status !== 'done'; }).length;
+      var who = mode === 'detail'
+        ? client.name + ', led by ' + first(p.lead) + (p.illustrative ? '. Illustrative example' : '')
+        : p.status + (p.illustrative ? ', illustrative' : '');
+      return h('li', { 'class': 'fm-row' + (p.id === justMoved ? ' is-moved' : '') + (single ? '' : ' fm-row--link') },
+        single ? null : h('span', { 'class': 'fm-who' },
+          h('a', { 'class': 'fm-name', href: '#project-' + p.id }, p.name),
+          h('span', { 'class': 'fm-meta' }, who)),
+        laneTrack(p, i),
+        h('span', { 'class': 'fm-side' },
+          laneNext(p),
+          mode === 'compact' ? null : h('span', { 'class': 'fm-meta' }, plural(openCount, 'open task', 'open tasks'))));
+    });
+
+    return h('div', { 'class': 'flowmap flowmap--' + mode }, scale, h('ol', { 'class': 'fm-list' }, rows));
   }
 
   function viewProjects() {
@@ -569,7 +643,11 @@
           title: 'Projects',
           sub: plural(activeProjects().length, 'active project', 'active projects') + ' and ' + discover + ' in Discover. Each stage ends at a gate both founders approve.'
         }),
-        board()
+        h('div', { 'class': 'section' },
+          flowmap(projects, 'detail'),
+          h('p', { 'class': 'fm-legend' },
+            h('span', { 'class': 'fm-gate fm-gate--passed', 'aria-hidden': 'true' }, h('span', { 'class': 'fm-seat is-in' }), h('span', { 'class': 'fm-seat is-in' })),
+            'The two dots at each gate are the founders. A dot fills when that founder approves moving on.'))
       ]
     };
   }
@@ -591,7 +669,8 @@
         h('p', { 'class': 'gate__question' }, stage.question),
         h('p', { 'class': 'gate__note' }, 'Deliverable: ' + stage.deliverable + '. Both founders agree before the stage changes.'),
         d && d.status === 'open'
-          ? h('p', { 'class': 'gate__note' }, h('a', { 'class': 'link', href: '#decisions' }, d.title), ' · ' + d.approvals.length + ' of 2 approved')
+          ? h('p', { 'class': 'gate__note gate__decision' }, seats(d.approvals),
+            h('span', null, h('a', { 'class': 'link', href: '#decisions' }, d.title), ': ' + midSentence(approvalWords(d.approvals)) + '.'))
           : null),
       h('div', { 'class': 'checklist' }, stage.groups.map(function (g, gi) {
         return h('div', { 'class': 'checklist__group' },
@@ -605,6 +684,10 @@
               h('span', null, item)));
           })));
       })));
+  }
+
+  function lowerFirst(text) {
+    return text.charAt(0).toLowerCase() + text.slice(1);
   }
 
   function viewProject(id) {
@@ -658,10 +741,11 @@
       nodes: [
         pageHead({
           back: { href: '#projects', label: 'Projects' },
-          kicker: client.name + ' · ' + p.line,
+          kicker: client.name,
           title: p.name,
-          sub: stage.name + ' stage · ' + p.status + (p.illustrative ? ' · Illustrative example' : '')
+          sub: stage.name + ' stage, ' + lowerFirst(p.status) + (p.illustrative ? '. Illustrative example.' : '')
         }),
+        flowmap([p], 'single'),
         h('div', { 'class': 'columns' },
           h('div', { 'class': 'columns__main' }, about, stageSection(p), taskSection),
           h('div', { 'class': 'columns__side' }, details, dates, deliverables, files))
@@ -732,7 +816,7 @@
         h('span', { 'class': 'priority__num', 'aria-hidden': 'true' }, String(i + 1)),
         h('span', { 'class': 'priority__body' },
           h('span', { 'class': 'priority__title' }, t.title),
-          h('span', { 'class': 'item__meta' }, first(t.owner) + ' · due ' + dueInline(t.due)),
+          h('span', { 'class': 'item__meta' }, first(t.owner) + ', due ' + dueInline(t.due)),
           taskState(t.status))));
     })));
   }
@@ -759,7 +843,7 @@
             h('td', { 'data-cell': 'meta' }, PRIORITY[t.priority]),
             h('td', { 'data-cell': 'meta' }, dueEl(t)),
             h('td', { 'data-cell': 'status' }, taskState(t.status)),
-            h('td', { 'data-cell': 'mobile' }, first(t.owner) + ' · ' + PRIORITY[t.priority] + ' priority · ', dueEl(t)));
+            h('td', { 'data-cell': 'mobile' }, first(t.owner) + ', ' + PRIORITY[t.priority].toLowerCase() + ' priority, ', duePhrase(t)));
         }))));
   }
 
@@ -773,7 +857,7 @@
       },
         h('span', { 'class': 'citem__title' }, t.title),
         dueEl(t),
-        h('span', { 'class': 'citem__meta' }, projectById[t.project].name + ' · ' + first(t.owner)),
+        h('span', { 'class': 'citem__meta' }, projectById[t.project].name + ', ' + first(t.owner)),
         taskState(t.status)));
     }));
   }
@@ -795,7 +879,7 @@
     return h('article', { 'class': 'detail', 'aria-labelledby': 'detail-title' },
       h('a', { 'class': 'link detail-back', href: '#tasks' }, icon('chevron-left', 'arrow'), 'All tasks'),
       h('header', { 'class': 'detail__head' },
-        h('a', { 'class': 'detail__project', href: '#project-' + p.id }, p.name + ' · ' + stage.name),
+        h('a', { 'class': 'detail__project', href: '#project-' + p.id }, p.name + ', ' + stage.name + ' stage'),
         h('h2', { 'class': 'detail__title', id: 'detail-title' }, t.title),
         statusBadge(t.status)),
       t.status === 'blocked' && t.blockedBy
@@ -837,7 +921,7 @@
         h('h3', { id: 'updates-title' }, 'Updates'),
         t.updates.length
           ? h('ol', { 'class': 'updates' }, t.updates.map(function (u) {
-            return h('li', null, h('span', { 'class': 'item__meta' }, first(u.by) + ' · ' + u.when), h('span', null, u.text));
+            return h('li', null, h('span', { 'class': 'item__meta' }, first(u.by) + ', ' + u.when), h('span', null, u.text));
           }))
           : h('p', { 'class': 'muted' }, 'No updates yet. Wednesday’s written update goes here: done, next, blocked.')));
   }
@@ -883,10 +967,9 @@
     var isOpen = openHistory.has(c.id);
     var soon = c.followUp && dayDiff(TODAY, parseDate(c.followUp)) <= 1;
     var outcome = c.deal === 'Won' ? state('ok', 'Won') : state('neutral', c.deal);
-    var mobile = [c.source, 'Proposal: ' + c.proposal];
-    if (closed) mobile.push('Discovery ' + STATUS[c.discovery][1].toLowerCase());
-    else if (c.followUp) mobile.push('Follow up ' + dueInline(c.followUp));
-    mobile.push(first(c.owner));
+    var mobile = closed
+      ? proposalWords(c.proposal) + ', owned by ' + first(c.owner) + '.'
+      : (c.followUp ? first(c.owner) + ' follows up ' + dueInline(c.followUp) + '. ' : first(c.owner) + ' owns this. ') + proposalWords(c.proposal) + '.';
 
     return [
       h('tr', { 'data-find': 'client-' + c.id, 'class': isOpen ? 'is-open' : null },
@@ -900,7 +983,7 @@
           ? h('td', { 'data-cell': 'status' }, outcome)
           : h('td', { 'data-cell': 'meta' }, h('span', { 'class': 'due' + (soon ? ' due--soon' : '') }, c.followUp ? dueText(c.followUp) : 'None')),
         h('td', { 'data-cell': 'meta' }, first(c.owner)),
-        h('td', { 'data-cell': 'mobile' }, mobile.join(' · ')),
+        h('td', { 'data-cell': 'mobile' }, mobile),
         h('td', { 'data-cell': 'action' },
           h('button', {
             'class': 'disclosure',
@@ -916,6 +999,13 @@
             return h('li', null, h('span', { 'class': 'item__meta' }, dayMonth(parseDate(e.date))), h('span', null, e.text));
           }))))
     ];
+  }
+
+  // "Sent 12 Nov" reads "Proposal sent 12 Nov" in a sentence.
+  function proposalWords(state) {
+    if (/^sent /i.test(state)) return 'Proposal ' + lowerFirst(state);
+    if (/^not started$/i.test(state)) return 'No proposal yet';
+    return 'Proposal in ' + lowerFirst(state);
   }
 
   function clientTable(list, closed) {
@@ -966,8 +1056,9 @@
           h('h2', { 'class': 'notice__title' }, 'No figures yet'),
           h('p', null, 'These six figures will come from the finance sheet in Google Sheets once it’s linked. Until then they stay empty.'),
           task ? h('p', { 'class': 'notice__task' },
+            first(task.owner) + ' is on it: ',
             h('a', { 'class': 'link', href: '#task-' + task.id }, task.title),
-            h('span', { 'class': 'muted' }, ' · ' + first(task.owner) + ', due ' + dueInline(task.due))) : null),
+            ', due ' + dueInline(task.due) + '.') : null),
         h('dl', { 'class': 'ledger', 'aria-label': 'Finance indicators' }, S.finance.map(function (f) {
           return h('div', { 'class': 'ledger__row' },
             h('dt', null, h('span', { 'class': 'ledger__name' }, f.name), h('span', { 'class': 'item__meta' }, f.purpose)),
@@ -996,7 +1087,7 @@
             h('td', { 'data-cell': 'title' }, h('span', { 'class': 'cell-title' }, d.title), h('span', { 'class': 'item__meta' }, d.context)),
             h('td', { 'data-cell': 'meta' }, who, h('span', { 'class': 'item__meta cell-sub' }, when)),
             h('td', { 'data-cell': 'status' }, decisionState(d)),
-            h('td', { 'data-cell': 'mobile' }, who + ' · ' + when));
+            h('td', { 'data-cell': 'mobile' }, who + ', ' + lowerFirst(when)));
         }))));
   }
 
@@ -1023,7 +1114,7 @@
     return h('li', { 'data-find': 'doc-' + doc.id }, h('div', { 'class': 'item' },
       h('span', { 'class': 'item__main' },
         h('span', { 'class': 'item__title' }, doc.secure ? icon('lock', 'inline-icon') : null, doc.title),
-        h('span', { 'class': 'item__meta' }, doc.where + (doc.secure ? ' · reference only' : '') + ' · updated ' + dayMonth(parseDate(doc.updated))))));
+        h('span', { 'class': 'item__meta' }, doc.where + (doc.secure ? ', reference only' : '') + ', updated ' + dayMonth(parseDate(doc.updated))))));
   }
 
   function viewKnowledge() {
@@ -1152,6 +1243,10 @@
     var view = buildView(route);
     var main = $('main');
     main.replaceChildren.apply(main, view.nodes.filter(Boolean).concat(pageFoot()));
+    // The lanes fill once when a page opens, not on every change made on it.
+    if (opts.enter) main.setAttribute('data-enter', 'true');
+    else main.removeAttribute('data-enter');
+    justMoved = null;
     syncShell(view);
     if (opts.top) window.scrollTo(0, 0);
     if (opts.focusMain) {
@@ -1184,7 +1279,7 @@
     updateDraftOpen = false;
     var wide = window.matchMedia('(min-width: 1100px)').matches;
     var keepPlace = sameTasks && wide && !!next.task;
-    render({ top: !keepPlace, focusMain: !keepPlace, find: pendingFind });
+    render({ top: !keepPlace, focusMain: !keepPlace, find: pendingFind, enter: !keepPlace });
     if (keepPlace) {
       var title = $('detail-title');
       if (title) { title.setAttribute('tabindex', '-1'); title.focus({ preventScroll: true }); }
@@ -1236,6 +1331,7 @@
       if (next) {
         p.stage = next;
         p.status = 'Gate passed';
+        justMoved = p.id;
         if (!p.checks[next]) p.checks[next] = new Set();
         message = 'Both founders approved. ' + p.name + ' passed ' + gate.replace(' → ', ' to ') + '.';
       }
@@ -1330,7 +1426,7 @@
       box.focus();
       return;
     }
-    t.updates.unshift({ by: me, when: 'Today ' + clockText(nowSec()), text: text });
+    t.updates.unshift({ by: me, when: 'today at ' + clockText(nowSec()), text: text });
     updateDraftOpen = false;
     toast('Update posted.');
     render();
@@ -1469,19 +1565,19 @@
   function searchIndex() {
     var items = [];
     projects.forEach(function (p) {
-      items.push({ icon: 'folder', title: p.name, meta: 'Project · ' + S.stages[p.stage].name, text: p.name + ' ' + clientById[p.client].name, hash: 'project-' + p.id });
+      items.push({ icon: 'folder', title: p.name, meta: 'Project in ' + S.stages[p.stage].name, text: p.name + ' ' + clientById[p.client].name, hash: 'project-' + p.id });
     });
     tasks.forEach(function (t) {
-      items.push({ icon: 'list-todo', title: t.title, meta: 'Task · ' + first(t.owner) + ' · ' + STATUS[t.status][1], text: t.title + ' ' + t.outcome, hash: 'task-' + t.id, find: 'task-' + t.id });
+      items.push({ icon: 'list-todo', title: t.title, meta: first(t.owner) + '’s task, ' + STATUS[t.status][1].toLowerCase(), text: t.title + ' ' + t.outcome, hash: 'task-' + t.id, find: 'task-' + t.id });
     });
     clients.filter(function (c) { return !c.internal; }).forEach(function (c) {
-      items.push({ icon: 'users', title: c.name, meta: 'Client · ' + c.deal, text: c.name + ' ' + c.source, hash: 'clients', find: 'client-' + c.id });
+      items.push({ icon: 'users', title: c.name, meta: c.deal === 'Open' ? 'Open opportunity' : c.deal + ' opportunity', text: c.name + ' ' + c.source, hash: 'clients', find: 'client-' + c.id });
     });
     decisions.forEach(function (d) {
-      items.push({ icon: 'scale', title: d.title, meta: 'Decision · ' + (d.status === 'open' ? 'Open' : 'Decided'), text: d.title + ' ' + d.context, hash: 'decisions', find: 'decision-' + d.id });
+      items.push({ icon: 'scale', title: d.title, meta: d.status === 'open' ? 'Decision waiting on both founders' : 'Decided', text: d.title + ' ' + d.context, hash: 'decisions', find: 'decision-' + d.id });
     });
     knowledge.forEach(function (doc) {
-      items.push({ icon: doc.secure ? 'lock' : 'file-text', title: doc.title, meta: 'Note · ' + doc.where, text: doc.title + ' ' + doc.group, hash: 'knowledge', find: 'doc-' + doc.id });
+      items.push({ icon: doc.secure ? 'lock' : 'file-text', title: doc.title, meta: 'In ' + doc.where, text: doc.title + ' ' + doc.group, hash: 'knowledge', find: 'doc-' + doc.id });
     });
     return items;
   }
@@ -1590,5 +1686,5 @@
   $('today-label').textContent = shortDate(TODAY);
   syncModeButton();
   syncOnline();
-  render();
+  render({ enter: true });
 })();

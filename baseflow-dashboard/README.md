@@ -26,8 +26,8 @@ then visit `http://localhost:8000`.
 
 | Section | What it shows | Playbook |
 | --- | --- | --- |
-| **Overview** | Today's date and one sentence on what is waiting on you, then the business health line: active projects, open opportunities, outstanding tasks, pending decisions and the financial snapshot. Below: what needs both founders, my tasks and the pipeline, with what's coming up and the decision log beside them. | A |
-| **Projects** | A board by stage, Discover, Design and Develop. Each project opens a workspace: what it is and the problem, the current stage's checklist and approval gate, its tasks, then details, milestones, deliverables and files. | B |
+| **Overview** | Today's date and a short written brief: what is waiting on you, then the business health snapshot (active projects, open opportunities, outstanding tasks, pending decisions and the financial snapshot), each figure linking to its page. Below: every project as a lane through its stages, what needs both founders and my tasks, with what's coming up and the decision log beside them. | A |
+| **Projects** | Each project as a lane through Discover, Design and Develop, filled as far as its stage checklist has got, with what it's waiting for next. Each project opens a workspace: its lane, what it is and the problem, the current stage's checklist and approval gate, its tasks, then details, milestones, deliverables and files. | B |
 | **Tasks** | This week's three priorities, then the shared task list as a table, filterable by founder, project, priority and due date. Opening a task shows its owner, due date, outcome, stage gate, checklist, status and written updates. | C |
 | **Clients** | Open and closed opportunities in two tables: lead source, discovery, proposal, next follow-up or outcome, owner, and notes that open under each row. Potential revenue isn't recorded yet, and the page says so. | D |
 | **Finance** | Revenue, expenses, outstanding invoices, project costs, cash position and recurring revenue. They stay empty until the finance sheet is linked: real records only, nothing estimated. | E |
@@ -56,9 +56,9 @@ Things you can do:
 - **Device sizes:** page titles, card titles, metrics, margins, card padding, gaps, button
   and input heights and icon sizes follow "Type, spacing and touch by device" for phone,
   tablet and laptop.
-- **Responsive behaviour:** side panels move under the main content, the board and
-  pipeline become lists, tables stack into rows below 768px, the task detail opens over the
-  list below 1100px, and the dialog becomes a bottom sheet on phones.
+- **Responsive behaviour:** side panels move under the main content, project lanes stack
+  their name, track and next step on phones, tables stack into rows below 768px, the task
+  detail opens over the list below 1100px, and the dialog becomes a bottom sheet on phones.
 - **Components:** buttons, inputs (label above, 2px focus and error borders), the status
   badge (28px, a dot in the text's colour, one or two words), navigation items and the
   bottom sheet follow "Core component specs".
@@ -73,6 +73,17 @@ Things you can do:
 
 The pages are written rather than boxed:
 
+- The overview opens in words. A two-sentence brief says what is waiting on you and how
+  the business stands; each figure in it links to the page that counts it.
+- Projects are drawn as lanes, the brand's Lanes graphic put to work. Discover, Design and
+  Develop run in Sky, Flow and Indigo, the current stage fills as far as its checklist has
+  got, and a knob marks where the project is. After each stage is a gate with two dots, one
+  per founder, filled once that founder has approved. A gate with a decision open on it is
+  marked in the attention colour. The same two seats, with initials, sit beside each
+  decision that needs both founders.
+- Motion is kept to two moments: the lanes fill once when a page opens, and a project slides
+  into its next stage when its gate is approved. Both are off when the device asks for
+  reduced motion.
 - Sections are set apart by a heading, space and hairline rules, not by a card around each
   one. The navigation sits on the canvas tint and the work sits on a plain surface.
 - One tinted block per screen marks what can't move without both founders: the decisions
@@ -80,7 +91,10 @@ The pages are written rather than boxed:
 - Lists and tables keep their frame: a rule above, a rule under every row, aligned columns.
 - In lists and tables a status is a dot and a word. Blocked stands out, Done steps back,
   and the full badge is kept for the task you have open.
-- People are named, not shown as initials, except in the viewer switch.
+- People are named, not shown as initials, except in the viewer switch and the approval
+  seats.
+- Details are written as phrases ("FSY Companion App, tomorrow") rather than strung
+  together with dots.
 - Icons appear where they do a job: navigation, opening and closing, errors, and the lock on
   the credentials note.
 - **States:** empty states say what will appear and offer a next step; errors say what went

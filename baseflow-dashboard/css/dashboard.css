@@ -59,6 +59,10 @@
   --flow-soft: #eaf1fc;
   --on-flow-soft: #413d91;
 
+  /* Flow Blue as a fill. It stays put in Floor mode, where --flow lifts for
+     text, so the Sky, Flow and Indigo lanes stay three distinct colours. */
+  --flow-fill: #4070c2;
+
   /* Neutrals (about 70% of every screen) */
   --canvas: #f6f8fc;
   --surface: #ffffff;
@@ -1093,63 +1097,42 @@ textarea {
 }
 
 /* --------------------------------------------------------------------------
-   8. Business health: one line of figures
+   8. The brief: the overview opens in words
+   What's waiting on the founder viewing, then the state of the business,
+   with each figure linking to the page that counts it.
    -------------------------------------------------------------------------- */
 
-.stats {
+.briefing {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  row-gap: var(--space-5);
-  padding-block: var(--space-5);
-  border-block: 1px solid var(--line);
+  gap: var(--space-3);
+  max-width: 34em;
+  margin-top: var(--space-3);
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 34px;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
 }
 
-.stat {
-  display: grid;
-  align-content: start;
-  gap: var(--space-1);
-  min-width: 0;
-  padding-inline: var(--space-5);
-  border-left: 1px solid var(--line);
-  color: inherit;
-  text-decoration: none;
-}
 
-.stats > .stat:first-of-type {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.stat__label {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 700;
+.briefing__company {
   color: var(--ink-muted);
 }
 
-.stat__value {
-  display: flex;
-  align-items: flex-end;
-  min-height: var(--lh-metric);
-  font-size: var(--fs-metric);
-  line-height: var(--lh-metric);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.briefing a {
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 0.22em;
+  transition: color var(--dur-data) ease, text-decoration-color var(--dur-data) ease;
 }
 
-.stat--empty .stat__value {
-  font-size: var(--fs-body);
-  line-height: var(--lh-body);
-}
-
-.stat__note {
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  color: var(--ink-muted);
-}
-
-.stat:hover .stat__value {
+.briefing a:hover {
   color: var(--flow);
+  text-decoration-color: currentColor;
 }
 
 /* --------------------------------------------------------------------------
@@ -1393,8 +1376,52 @@ a.item:hover .item__title,
   flex: none;
 }
 
+.decision__meta,
+.gate__decision {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Two seats, one per founder, filled once that founder has approved */
+.seats {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+}
+
+.seat {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  color: var(--ink-muted);
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.seat.is-in {
+  background: var(--indigo);
+  color: var(--on-indigo);
+  box-shadow: inset 0 0 0 1px var(--mark-ring);
+}
+
+.seat--sm.is-in {
+  background: var(--flow);
+  color: var(--on-flow);
+  box-shadow: none;
+}
+
 /* --------------------------------------------------------------------------
-   11. Pipeline: Discover → Design → Develop
+   11. Projects by stage: one lane per project
+   The brand's Lanes graphic, put to work. Discover, Design and Develop run
+   in Sky, Flow and Indigo; the current stage fills as far as its checklist
+   has got, and the knob marks where the project is. After each stage is a
+   gate with two dots, one per founder, filled once they have approved.
    -------------------------------------------------------------------------- */
 
 /* The stage's colour as a short lane, as in the brand's Lanes graphic */
@@ -1407,184 +1434,249 @@ a.item:hover .item__title,
 }
 
 .mark--discover { background: var(--sky); }
-.mark--design { background: var(--flow); }
+.mark--design { background: var(--flow-fill); }
 .mark--develop { background: var(--indigo); box-shadow: inset 0 0 0 1px var(--mark-ring); }
 
-/* On the overview: names by stage */
-.pipeline {
-  container-type: inline-size;
-}
-
-.flow {
+.flowmap {
+  --gate: 30px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-5);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
+  margin-inline: calc(-1 * var(--space-3));
 }
 
-.flow__name {
+.fm-scale,
+.fm-row {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr) minmax(11rem, 16rem);
+  align-items: center;
+  column-gap: var(--space-5);
+  padding-inline: var(--space-3);
+}
+
+.flowmap--single .fm-scale,
+.flowmap--single .fm-row {
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, 16rem);
+}
+
+/* Stage names sit over their stretch of track */
+.fm-stages,
+.fm-track {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--gate) minmax(0, 1fr) var(--gate) minmax(0, 1fr) var(--gate);
+  align-items: center;
+}
+
+.fm-scale {
+  align-items: end;
+  padding-bottom: var(--space-2);
+}
+
+.fm-stage {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fm-stage__name {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-.flow__name .count {
-  margin-left: 0;
-}
-
-.flow__list {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
-}
-
-.flow__list li {
-  display: grid;
-}
-
-.flow__project {
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 700;
+}
+
+.fm-stage__covers {
+  padding-right: var(--space-2);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--ink-muted);
+}
+
+.fm-row {
+  position: relative;
+  padding-block: var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.fm-row--link:hover {
+  background: var(--surface-sunken);
+}
+
+.fm-who,
+.fm-side {
+  display: grid;
+  min-width: 0;
+}
+
+.fm-name {
+  font-weight: 700;
+  color: inherit;
   text-decoration: none;
 }
 
-.flow__project:hover {
+/* The whole lane opens the project; the name is the link */
+.fm-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+
+.fm-name:focus-visible {
+  outline: none;
+}
+
+.fm-name:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.fm-row--link:hover .fm-name {
   color: var(--flow);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-@container (max-width: 480px) {
-  .flow {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* On Projects: the board */
-.board-wrap {
-  container-type: inline-size;
-}
-
-.board {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--space-4);
-}
-
-.lane {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--surface-sunken);
-}
-
-.lane__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-1) 0;
-}
-
-.lane__name {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 16px;
-  line-height: 24px;
-}
-
-.lane__covers,
-.lane__empty {
-  padding-inline: var(--space-1);
+.fm-meta {
   font-size: var(--fs-caption);
   line-height: var(--lh-caption);
   color: var(--ink-muted);
 }
 
-.lane__covers {
-  margin-top: calc(-1 * var(--space-2));
-}
-
-.lane__list {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.pcard {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: inherit;
-  text-decoration: none;
-  transition: border-color var(--dur-data) ease;
-}
-
-.pcard:hover {
-  border-color: var(--line-strong);
-}
-
-.pcard:hover .pcard__name {
-  color: var(--flow);
-}
-
-.pcard__name {
-  font-weight: 700;
-}
-
-.pcard__meta {
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  color: var(--ink-muted);
-}
-
-.pcard__next {
-  font-size: 14px;
-  line-height: 20px;
-}
-
-.pcard__flag {
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  font-weight: 700;
-  color: var(--attention);
-}
-
-.meter {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--fs-caption);
-  line-height: var(--lh-caption);
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.meter__bar {
-  flex: 1 1 auto;
-  height: 4px;
-  overflow: hidden;
+.fm-seg {
+  --stage: var(--flow-fill);
+  position: relative;
+  height: 10px;
   border-radius: var(--radius-pill);
   background: var(--line);
 }
 
-.meter__bar > span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--flow);
+.fm-seg--discover { --stage: var(--sky); }
+.fm-seg--design { --stage: var(--flow-fill); }
+.fm-seg--develop { --stage: var(--indigo); }
+
+/* The stretch still to do in the current stage is a tint of its colour */
+.fm-seg.is-current {
+  background: color-mix(in srgb, var(--stage) 22%, var(--surface));
 }
 
-@container (max-width: 700px) {
-  .board {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.fm-seg__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--stage);
+}
+
+.fm-seg--develop .fm-seg__fill {
+  box-shadow: inset 0 0 0 1px var(--mark-ring);
+}
+
+.fm-knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: var(--stage);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--ink);
+  transform: translate(-50%, -50%);
+}
+
+.fm-gate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 18px;
+}
+
+.fm-seat {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+}
+
+.fm-seat.is-in {
+  background: var(--ink-muted);
+  box-shadow: none;
+}
+
+/* A gate with a decision open on it */
+.fm-gate--waiting {
+  margin-inline: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--attention-soft);
+}
+
+.fm-gate--waiting .fm-seat {
+  box-shadow: inset 0 0 0 1.5px var(--attention);
+}
+
+.fm-gate--waiting .fm-seat.is-in {
+  background: var(--attention);
+  box-shadow: none;
+}
+
+.fm-side {
+  gap: 2px;
+}
+
+.fm-next {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.fm-next--gate {
+  font-weight: 700;
+  color: var(--attention);
+}
+
+.fm-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 68ch;
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--ink-muted);
+}
+
+.fm-legend .fm-gate {
+  width: var(--gate);
+  flex: none;
+}
+
+/* Opening a page: the lanes fill from the left, then each knob lands */
+@keyframes fm-fill {
+  from { clip-path: inset(0 100% 0 0 round 999px); }
+  to { clip-path: inset(0 0 0 0 round 999px); }
+}
+
+@keyframes fm-knob-in {
+  from { opacity: 0; scale: 0.3; }
+}
+
+/* A gate just approved: the project slides on into its next stage */
+@keyframes fm-arrive {
+  from { opacity: 0; translate: -36px 0; }
+}
+
+.page[data-enter="true"] .fm-seg__fill {
+  animation: fm-fill 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--row, 0) * 70ms + var(--seg, 0) * 130ms);
+}
+
+.page[data-enter="true"] .fm-knob {
+  animation: fm-knob-in 240ms ease-out both;
+  animation-delay: calc(var(--row, 0) * 70ms + var(--seg, 0) * 130ms + 460ms);
+}
+
+.fm-row.is-moved .fm-knob {
+  animation: fm-arrive 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 /* --------------------------------------------------------------------------
@@ -2379,14 +2471,23 @@ textarea.input {
   .disclosure .icon {
     transition: none;
   }
+
+  .page[data-enter="true"] .fm-seg__fill,
+  .page[data-enter="true"] .fm-knob,
+  .fm-row.is-moved .fm-knob {
+    animation: none;
+  }
 }
 
 @media (forced-colors: active) {
-  .meter__bar {
+  .fm-seg {
     border: 1px solid CanvasText;
   }
 
-  .meter__bar > span,
+  .fm-seg__fill,
+  .fm-knob,
+  .fm-seat.is-in,
+  .seat.is-in,
   .bf-status::before,
   .state::before,
   .mark {
@@ -2394,10 +2495,14 @@ textarea.input {
     background: CanvasText;
   }
 
+  .fm-seat,
+  .seat {
+    border: 1px solid CanvasText;
+  }
+
   .callout,
   .gate,
-  .notice,
-  .lane {
+  .notice {
     border: 1px solid CanvasText;
   }
 
@@ -2410,6 +2515,12 @@ textarea.input {
 /* --------------------------------------------------------------------------
    19. Laptop and desktop: two columns where a view has a side
    -------------------------------------------------------------------------- */
+
+@media (min-width: 600px) {
+  .briefing p:first-child {
+    text-wrap: balance;
+  }
+}
 
 @media (min-width: 1024px) {
   .columns {
@@ -2538,18 +2649,6 @@ textarea.input {
   }
 }
 
-/* Business health wraps to three across before the columns get cramped */
-@media (max-width: 1179px) {
-  .stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .stats > .stat:nth-of-type(4) {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
-
 /* Below 1100px the task opens over the list, with a way back */
 @media (max-width: 1099px) {
   .split {
@@ -2585,6 +2684,25 @@ textarea.input {
 @media (max-width: 1023px) {
   .topbar__date {
     display: none;
+  }
+
+  .fm-scale,
+  .fm-row {
+    grid-template-columns: minmax(8.5rem, 11rem) minmax(0, 1fr);
+    row-gap: var(--space-1);
+  }
+
+  .flowmap--single .fm-scale,
+  .flowmap--single .fm-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fm-scale__side {
+    display: none;
+  }
+
+  .fm-row > .fm-side {
+    grid-column: -2 / -1;
   }
 
   .columns__side {
@@ -2773,23 +2891,28 @@ textarea.input {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-block: var(--space-4);
+  .briefing {
+    font-size: 20px;
+    line-height: 30px;
   }
 
-  .stats > .stat:nth-of-type(n) {
-    padding-inline: var(--space-4) 0;
-    border-left: 1px solid var(--line);
+  /* Lanes stack: name, then track, then what's next */
+  .fm-scale,
+  .fm-row,
+  .flowmap--single .fm-scale,
+  .flowmap--single .fm-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-2);
   }
 
-  .stats > .stat:nth-of-type(odd) {
-    padding-left: 0;
-    border-left: 0;
+  .fm-scale__who,
+  .fm-scale__side,
+  .fm-stage__covers {
+    display: none;
   }
 
-  .stats > .stat:last-of-type {
-    grid-column: 1 / -1;
+  .flowmap {
+    --gate: 24px;
   }
 
   .item--task {

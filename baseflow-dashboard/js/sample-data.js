@@ -105,7 +105,7 @@ window.BASEFLOW_SAMPLE = {
       docs: ['k6']
     },
     {
-      id: 'fcc', name: 'Founder Command Centre', client: 'baseflow', stage: 'develop', status: 'Build · internal',
+      id: 'fcc', name: 'Founder Command Centre', client: 'baseflow', stage: 'develop', status: 'Internal build',
       lead: 'sm', line: 'Business Visibility',
       summary: 'One central workspace for visibility, accountability and business health.',
       problem: 'Projects, tasks, decisions and finances sit in separate places, so the weekly review starts with hunting for facts.',
