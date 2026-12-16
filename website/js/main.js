@@ -33,9 +33,20 @@
   window.addEventListener("scroll", onScroll, { passive: true });
 })();
 
-// Generic client-side form validation, then a real submit to the
-// form's own action (Formspree) via fetch so the page can show an
-// inline success/error message instead of a full-page redirect.
+// Where the forms send submissions.
+// FORMS_ENDPOINT is the college's Google Apps Script web app, which saves each
+// submission to the admissions Google Sheet, puts an alert in the inbox and
+// emails applicants a confirmation. While it is empty, the forms post to
+// Formspree (each form's action) as before. Once it is set, Formspree is only
+// used as a backup if the script can't be reached.
+var FORMS_ENDPOINT = "";
+var FORMS_TIMEOUT_MS = 20000;
+var FORM_ERROR = "Something went wrong sending this. Please try again, or email us directly.";
+var pageOpenedAt = Date.now();
+
+// Client-side validation first, then the submission is sent with fetch
+// so the page can show an inline success/error message instead of a
+// full-page redirect.
 function validateForm(form) {
   var valid = true;
   var fields = form.querySelectorAll("[required]");
@@ -57,11 +68,72 @@ function validateForm(form) {
   return valid;
 }
 
+// Sends the form and resolves to { ok: true } or { ok: false, message }.
+// Rejects only when nothing could be sent at all (e.g. no connection).
+function submitForm(form) {
+  if (!FORMS_ENDPOINT) return postToFormspree(form);
+  return postToSheet(form).catch(function () {
+    // The Google script couldn't be reached or couldn't save it:
+    // send it to Formspree instead so the submission isn't lost.
+    return postToFormspree(form);
+  });
+}
+
+function postToSheet(form) {
+  var body = new URLSearchParams();
+  new FormData(form).forEach(function (value, key) { body.append(key, value); });
+  body.append("_elapsed", String(Math.round((Date.now() - pageOpenedAt) / 1000)));
+  body.append("page", window.location.pathname);
+
+  var controller = typeof AbortController === "function" ? new AbortController() : null;
+  var timer = controller ? setTimeout(function () { controller.abort(); }, FORMS_TIMEOUT_MS) : null;
+
+  // A plain form-encoded POST with no custom headers, which Google's
+  // web apps accept from other sites.
+  return fetch(FORMS_ENDPOINT, {
+    method: "POST",
+    body: body,
+    signal: controller ? controller.signal : undefined
+  })
+    .then(function (response) {
+      if (!response.ok) throw new Error("Form handler returned " + response.status);
+      return response.json();
+    })
+    .then(function (data) {
+      if (data && data.ok) return { ok: true };
+      if (data && data.error && !data.fallback) return { ok: false, message: data.error };
+      throw new Error("Form handler could not save the submission");
+    })
+    .finally(function () {
+      if (timer) clearTimeout(timer);
+    });
+}
+
+function postToFormspree(form) {
+  return fetch(form.action, {
+    method: "POST",
+    body: new FormData(form),
+    headers: { Accept: "application/json" }
+  }).then(function (response) {
+    if (response.ok) return { ok: true };
+    return response.json().catch(function () { return null; }).then(function (data) {
+      return {
+        ok: false,
+        message: data && data.errors && data.errors.length
+          ? data.errors.map(function (e) { return e.message; }).join(" ")
+          : FORM_ERROR
+      };
+    });
+  });
+}
+
 function wireForm(formId, statusMessage, onSuccess) {
   var form = document.getElementById(formId);
   if (!form) return;
 
-  var status = form.querySelector(".form-status");
+  // The status message sits just above the form, inside the same card.
+  var container = form.closest(".form-card") || form.parentNode;
+  var status = form.querySelector(".form-status") || container.querySelector(".form-status");
   var submitBtn = form.querySelector('button[type="submit"]');
   var submitLabel = submitBtn ? submitBtn.textContent : "";
 
@@ -70,6 +142,14 @@ function wireForm(formId, statusMessage, onSuccess) {
     status.textContent = message;
     status.classList.toggle("success", !!isSuccess);
     status.classList.add("show");
+
+    // On long forms the message can be above the screen after pressing the
+    // button at the bottom, so bring it into view.
+    var rect = status.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight) {
+      var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      status.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+    }
   }
 
   form.addEventListener("submit", function (event) {
@@ -88,25 +168,15 @@ function wireForm(formId, statusMessage, onSuccess) {
       submitBtn.textContent = "Sending…";
     }
 
-    fetch(form.action, {
-      method: "POST",
-      body: new FormData(form),
-      headers: { Accept: "application/json" }
-    })
-      .then(function (response) {
-        if (response.ok) {
+    submitForm(form)
+      .then(function (result) {
+        if (result.ok) {
           showStatus(statusMessage, true);
           form.reset();
           if (typeof onSuccess === "function") onSuccess();
           return;
         }
-        return response.json().catch(function () { return null; }).then(function (data) {
-          var message =
-            data && data.errors && data.errors.length
-              ? data.errors.map(function (e) { return e.message; }).join(" ")
-              : "Something went wrong sending this. Please try again, or email us directly.";
-          showStatus(message, false);
-        });
+        showStatus(result.message || FORM_ERROR, false);
       })
       .catch(function () {
         showStatus("Something went wrong sending this. Please check your connection and try again.", false);

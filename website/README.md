@@ -30,16 +30,30 @@ then visit `http://localhost:8000`.
 
 ## Forms
 
-Both forms (`#contact-form` on Contact, `#application-form` on Admissions) validate
-required fields in the browser, then submit to the same Formspree endpoint
-(`https://formspree.io/f/xaenkkkb`) via `fetch()` in `js/main.js`, showing an inline
-success or error message without leaving the page. Each form sends a hidden
-`form_source` field so submissions from the two pages can be told apart in the
-Formspree inbox.
+The three forms (`#quick-apply-form` on Home, `#application-form` on Admissions and
+`#contact-form` on Contact) validate required fields in the browser, then send the
+submission with `fetch()` in `js/main.js` and show an inline success or error message
+without leaving the page. Each form sends hidden `form_source` and `_subject` fields so
+submissions can be told apart, and a hidden `_gotcha` spam-trap field that people
+never see.
 
-To point either form at a different endpoint later, change its `action` attribute —
-no JavaScript changes needed. Formspree's free tier asks you to confirm your email
-the first time a real submission comes in.
+Where submissions go is set by `FORMS_ENDPOINT` at the top of the forms code in
+`js/main.js`:
+
+- **Set (the normal case):** it holds the address of the college's Google Apps Script
+  web app. The script adds each submission to the admissions Google Sheet (a tab per
+  month), puts an alert in the college Gmail inbox and emails applicants a
+  confirmation. Its code and setup steps are kept in the project files under
+  `rtc-forms/`, not in this repo. If the script can't be reached or can't save, the
+  form sends the submission to Formspree instead, so nothing is lost.
+- **Empty:** every form posts straight to Formspree (`https://formspree.io/f/xaenkkkb`,
+  each form's `action`), which is how the site worked before the Google Sheet. Formspree's
+  free plan accepts 50 submissions a month.
+
+Limits of the Google route: rows and inbox alerts keep up with 1,000+ submissions a day.
+A free Gmail account's scripts can send about 100 emails a day, so past that the
+applicant auto-reply is skipped (the Sheet's Auto-reply column says so) unless the
+script is given a Resend API key, which sends auto-replies through Resend instead.
 
 ## Deploying
 
