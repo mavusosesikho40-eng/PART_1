@@ -40,20 +40,22 @@ never see.
 Where submissions go is set by `FORMS_ENDPOINT` at the top of the forms code in
 `js/main.js`:
 
-- **Set (the normal case):** it holds the address of the college's Google Apps Script
-  web app. The script adds each submission to the admissions Google Sheet (a tab per
-  month), puts an alert in the college Gmail inbox and emails applicants a
-  confirmation. Its code and setup steps are kept in the project files under
-  `rtc-forms/`, not in this repo. If the script can't be reached or can't save, the
-  form sends the submission to Formspree instead, so nothing is lost.
+- **Set (the normal case):** it holds the address of the Google Apps Script web app
+  that handles the forms. The script adds each submission to the admissions Google
+  Sheet (a tab per month) and emails an alert to info@randtrainingcollege.co.za, with
+  Reply-To set to the person who filled in the form. Its code and setup steps are kept
+  in the project files under `rtc-forms/`, not in this repo. If the script can't be
+  reached or can't save, the form sends the submission to Formspree instead, so
+  nothing is lost.
 - **Empty:** every form posts straight to Formspree (`https://formspree.io/f/xaenkkkb`,
   each form's `action`), which is how the site worked before the Google Sheet. Formspree's
   free plan accepts 50 submissions a month.
 
-Limits of the Google route: rows and inbox alerts keep up with 1,000+ submissions a day.
-A free Gmail account's scripts can send about 100 emails a day, so past that the
-applicant auto-reply is skipped (the Sheet's Auto-reply column says so) unless the
-script is given a Resend API key, which sends auto-replies through Resend instead.
+Limits of the Google route: the Sheet keeps up with 1,000+ submissions a day. A free
+Gmail account's scripts can send about 100 emails a day, so on busy days the alerts
+switch to one hourly summary email that lists the new rows. Confirmation emails to
+applicants are off for now; they can be switched on in the script (through Gmail, or
+through Resend with an API key) without changing the site.
 
 ## Deploying
 

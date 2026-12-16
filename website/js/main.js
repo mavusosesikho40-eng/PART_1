@@ -34,12 +34,12 @@
 })();
 
 // Where the forms send submissions.
-// FORMS_ENDPOINT is the college's Google Apps Script web app, which saves each
-// submission to the admissions Google Sheet, puts an alert in the inbox and
-// emails applicants a confirmation. While it is empty, the forms post to
-// Formspree (each form's action) as before. Once it is set, Formspree is only
-// used as a backup if the script can't be reached.
-var FORMS_ENDPOINT = "";
+// FORMS_ENDPOINT is the Google Apps Script web app that handles the forms: it
+// saves each submission to the admissions Google Sheet and emails an alert to
+// info@randtrainingcollege.co.za. If the script can't be reached or can't save,
+// the form posts to Formspree (each form's action) instead, so nothing is lost.
+// Leave it empty to send every form straight to Formspree.
+var FORMS_ENDPOINT = "https://script.google.com/macros/s/AKfycbz-rSQ8IJkI4WZwVY81AenbZZtHkUmh8bb2x6zwqY4OckSkv3hz3vRMBHK3Zh2H_02q/exec";
 var FORMS_TIMEOUT_MS = 20000;
 var FORM_ERROR = "Something went wrong sending this. Please try again, or email us directly.";
 var pageOpenedAt = Date.now();
@@ -238,7 +238,7 @@ document.addEventListener("DOMContentLoaded", function () {
   );
   wireForm(
     "application-form",
-    "Thank you — your application has been received. Check your email for confirmation and next steps."
+    "Thank you — your application has been received. Our admissions office will contact you about your documents and next steps."
   );
   wireForm(
     "quick-apply-form",
