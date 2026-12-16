@@ -127,6 +127,10 @@
         <form id="contact-form" novalidate action="https://formspree.io/f/xaenkkkb" method="POST">
           <input type="hidden" name="_subject" value="Website enquiry — Contact form">
           <input type="hidden" name="form_source" value="Contact page">
+          <div class="hp-field" aria-hidden="true">
+            <label for="contact-gotcha">Leave this field empty</label>
+            <input type="text" id="contact-gotcha" name="_gotcha" tabindex="-1" autocomplete="off">
+          </div>
           <div class="form-row two">
             <div>
               <label for="contact-name">Full name <span class="required">*</span></label>

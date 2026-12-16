@@ -1055,6 +1055,16 @@ input.invalid, select.invalid, textarea.invalid {
   margin-top: 6px;
 }
 
+/* Spam trap: hidden from visitors and screen readers. Bots that fill in
+   every field fill this one too, and those submissions are dropped. */
+.hp-field {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 /* Fee schedule tables */
 .fees-table-wrap {
   overflow-x: auto;
